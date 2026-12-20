@@ -327,6 +327,13 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({ highlightOrderId, naviga
               )}
             </div>
 
+            {selectedOrder.customerNote && (
+              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E4DCF2] text-xs space-y-1">
+                <p className="font-semibold text-[#1F192E]">Detail Kebutuhan / Spesifikasi Pesananmu</p>
+                <p className="text-[#5B526E] whitespace-pre-line leading-relaxed">{selectedOrder.customerNote}</p>
+              </div>
+            )}
+
             {selectedOrder.adminNote && (
               <div className="p-4 rounded-xl bg-[#F3EFFB] border border-[#E4DCF2] text-xs space-y-1">
                 <p className="font-semibold text-[#3A2298]">Catatan dari Admin StudyKit</p>

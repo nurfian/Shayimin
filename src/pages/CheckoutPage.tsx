@@ -13,7 +13,129 @@ import {
   formatIDR,
   Order,
   PAYMENT_METHODS,
+  ProductCategory,
 } from '../types';
+
+interface SpecFieldDef {
+  key: string;
+  label: string;
+  placeholder: string;
+  required: boolean;
+  multiline?: boolean;
+}
+
+function getSpecFieldsForCategory(category: ProductCategory): SpecFieldDef[] {
+  switch (category) {
+    case 'Template PPT':
+      return [
+        {
+          key: 'slide1',
+          label: 'Slide 1 tentang apa / Judul presentasi *',
+          placeholder: 'Contoh: Seminar Proposal "Analisis Pemasaran Digital" — Nama & NIM',
+          required: true,
+        },
+        {
+          key: 'pptStyle',
+          label: 'PPT seperti apa yang diinginkan (tema / warna / gaya) *',
+          placeholder: 'Contoh: Minimalis pastel lavender, formal sidang, modern edukasi, nuansa biru',
+          required: true,
+        },
+        {
+          key: 'pptDetail',
+          label: 'Jumlah slide / poin isi penting (opsional)',
+          placeholder: 'Contoh: Sekitar 15 slide, butuh tabel perbandingan & grafik data',
+          required: false,
+          multiline: true,
+        },
+      ];
+    case 'Template CV':
+      return [
+        {
+          key: 'cvTarget',
+          label: 'Target posisi / keperluan CV *',
+          placeholder: 'Contoh: Magang Marketing / Fresh Graduate IT / Beasiswa',
+          required: true,
+        },
+        {
+          key: 'cvStyle',
+          label: 'Model CV & warna yang diinginkan *',
+          placeholder: 'Contoh: ATS-friendly bersih / Kreatif minimalis aksen ungu lembut',
+          required: true,
+        },
+      ];
+    case 'Planner Mahasiswa':
+      return [
+        {
+          key: 'plannerApp',
+          label: 'Aplikasi yang dipakai & jurusan / semester *',
+          placeholder: 'Contoh: GoodNotes di iPad, Manajemen Semester 4',
+          required: true,
+        },
+        {
+          key: 'plannerTheme',
+          label: 'Nuansa warna / fitur yang diinginkan (opsional)',
+          placeholder: 'Contoh: Soft lilac, wajib ada tracker tugas & target IPK',
+          required: false,
+        },
+      ];
+    case 'Catatan Digital':
+      return [
+        {
+          key: 'notesFormat',
+          label: 'Format kertas & aplikasi / cetak *',
+          placeholder: 'Contoh: Metode Cornell + Grid ukuran A4 untuk GoodNotes / dicetak',
+          required: true,
+        },
+        {
+          key: 'notesColor',
+          label: 'Pilihan warna kertas (opsional)',
+          placeholder: 'Contoh: Warm Cream atau Soft Lilac',
+          required: false,
+        },
+      ];
+    case 'Template Laporan':
+      return [
+        {
+          key: 'reportTopic',
+          label: 'Jenis laporan / judul tugas *',
+          placeholder: 'Contoh: Skripsi Bab 1–5 / Laporan Praktikum Kimia / Makalah',
+          required: true,
+        },
+        {
+          key: 'reportApp',
+          label: 'Aplikasi & format margin *',
+          placeholder: 'Contoh: Microsoft Word, margin 4-3-3-3 spasi 1.5',
+          required: true,
+        },
+      ];
+    case 'Paket Bundling Mahasiswa':
+      return [
+        {
+          key: 'bundleMajor',
+          label: 'Jurusan / keperluan utama *',
+          placeholder: 'Contoh: Teknik Informatika — persiapan tugas kuliah & sidang',
+          required: true,
+        },
+        {
+          key: 'bundleDetail',
+          label: 'Keinginan untuk PPT, CV, Planner & Laporan *',
+          placeholder: 'Contoh: PPT slide 1 judul "Sistem Kasir", CV ATS, Planner GoodNotes, Laporan Word',
+          required: true,
+          multiline: true,
+        },
+      ];
+    default:
+      return [
+        {
+          key: 'generalSpec',
+          label: 'Detail produk yang diinginkan *',
+          placeholder: 'Tuliskan judul, tema warna, ukuran, atau keperluan agar kami tidak salah kirim.',
+          required: true,
+          multiline: true,
+        },
+      ];
+  }
+}
 
 interface CheckoutPageProps {
   navigate: (next: AppRoute) => void;
@@ -28,9 +150,20 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerWhatsapp, setCustomerWhatsapp] = useState('');
   const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0].label);
+  const [itemSpecs, setItemSpecs] = useState<Record<string, Record<string, string>>>({});
   const [customerNote, setCustomerNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+
+  const updateItemSpec = (productId: string, fieldKey: string, value: string) => {
+    setItemSpecs((prev) => ({
+      ...prev,
+      [productId]: {
+        ...(prev[productId] || {}),
+        [fieldKey]: value,
+      },
+    }));
+  };
 
   // Post-order receipt state
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null);
@@ -72,6 +205,33 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
       return;
     }
 
+    // Validate mandatory product brief fields so sellers send the exact right template/file
+    const specBlocks: string[] = [];
+    for (const { product, quantity } of items) {
+      const fields = getSpecFieldsForCategory(product.category);
+      const values = itemSpecs[product.id] || {};
+      const lines: string[] = [];
+      for (const field of fields) {
+        const val = (values[field.key] || '').trim();
+        if (field.required && !val) {
+          const cleanLabel = field.label.replace(/\s*\*$/, '');
+          setFormError(`Mohon isi "${cleanLabel}" untuk produk "${product.name}" agar kami tidak salah mengirim template.`);
+          return;
+        }
+        if (val) {
+          const cleanLabel = field.label.replace(/\s*\*$/, '');
+          lines.push(`- ${cleanLabel}: ${val}`);
+        }
+      }
+      if (lines.length > 0) {
+        specBlocks.push(`[${product.name} (${quantity}x)]\n${lines.join('\n')}`);
+      }
+    }
+    if (customerNote.trim()) {
+      specBlocks.push(`[Catatan Tambahan]\n${customerNote.trim()}`);
+    }
+    const combinedCustomerNote = specBlocks.join('\n\n').slice(0, 2000);
+
     setSubmitting(true);
     try {
       const order = await createCustomerOrder({
@@ -80,7 +240,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
         customerEmail: customerEmail.trim(),
         customerWhatsapp: customerWhatsapp.trim(),
         paymentMethod,
-        customerNote: customerNote.trim(),
+        customerNote: combinedCustomerNote,
         items,
       });
       setCreatedOrder(order);
@@ -168,6 +328,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
               <p className="text-xs text-[#7E7591]">Produk Dipesan</p>
               <p className="text-[#1F192E] mt-0.5">{createdOrder.itemsSummary}</p>
             </div>
+            {createdOrder.customerNote && (
+              <div className="sm:col-span-2 pt-3 border-t border-[#EFEAF7]">
+                <p className="text-xs text-[#7E7591]">Detail / Spesifikasi yang Kamu Minta</p>
+                <p className="text-xs text-[#1F192E] mt-1 whitespace-pre-line leading-relaxed bg-white border border-[#EFEAF7] rounded-lg p-3">
+                  {createdOrder.customerNote}
+                </p>
+              </div>
+            )}
             <div>
               <p className="text-xs text-[#7E7591]">Metode Pembayaran</p>
               <p className="font-medium text-[#1F192E] mt-0.5">{createdOrder.paymentMethod}</p>
@@ -354,6 +522,72 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate }) => {
                 placeholder="081234567890"
                 className="w-full h-11 px-3.5 rounded-lg border border-[#E4DCF2] bg-[#FAF8F5] text-sm text-[#1F192E] focus:outline-none focus:ring-2 focus:ring-[#6D4AFF]/30 focus:border-[#6D4AFF]"
               />
+            </div>
+          </div>
+
+          {/* Mandatory Product Specification Brief per Cart Item */}
+          <div className="pt-4 border-t border-[#EFEAF7] space-y-4">
+            <div>
+              <h2 className="font-display text-xl font-semibold text-[#1F192E]">
+                Detail Kebutuhan Produk <span className="text-[#991B1B]">*</span>
+              </h2>
+              <p className="text-xs text-[#5B526E] mt-1 leading-relaxed">
+                Wajib diisi agar penjual tidak salah mengirim template atau file (misalnya judul slide pertama, tema/gaya PPT, posisi CV, atau format laporan yang diinginkan).
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {items.map(({ product, quantity }) => {
+                const fields = getSpecFieldsForCategory(product.category);
+                const values = itemSpecs[product.id] || {};
+                return (
+                  <div
+                    key={product.id}
+                    className="p-4 sm:p-5 rounded-xl bg-[#F8F5FD] border border-[#DFD6F4] space-y-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DEF7]">
+                      <div>
+                        <p className="text-sm font-semibold text-[#1F192E]">{product.name}</p>
+                        <p className="text-[11px] text-[#6D4AFF] font-medium">
+                          {product.category} · {quantity}x
+                        </p>
+                      </div>
+                    </div>
+
+                    {fields.map((field) => (
+                      <div key={`${product.id}-${field.key}`}>
+                        <label
+                          htmlFor={`spec-${product.id}-${field.key}`}
+                          className="block text-xs font-medium text-[#1F192E] mb-1.5"
+                        >
+                          {field.label}
+                        </label>
+                        {field.multiline ? (
+                          <textarea
+                            id={`spec-${product.id}-${field.key}`}
+                            rows={2}
+                            required={field.required}
+                            value={values[field.key] || ''}
+                            onChange={(e) => updateItemSpec(product.id, field.key, e.target.value)}
+                            placeholder={field.placeholder}
+                            className="w-full p-3 rounded-lg border border-[#D8CEEA] bg-white text-sm text-[#1F192E] focus:outline-none focus:ring-2 focus:ring-[#6D4AFF]/30 focus:border-[#6D4AFF]"
+                          />
+                        ) : (
+                          <input
+                            id={`spec-${product.id}-${field.key}`}
+                            type="text"
+                            required={field.required}
+                            value={values[field.key] || ''}
+                            onChange={(e) => updateItemSpec(product.id, field.key, e.target.value)}
+                            placeholder={field.placeholder}
+                            className="w-full h-10 px-3.5 rounded-lg border border-[#D8CEEA] bg-white text-sm text-[#1F192E] focus:outline-none focus:ring-2 focus:ring-[#6D4AFF]/30 focus:border-[#6D4AFF]"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

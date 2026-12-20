@@ -141,7 +141,15 @@ const ToastContainer: React.FC = () => {
 
 const StudyKitShell: React.FC = () => {
   const { siteContent } = useStore();
-  const [route, setRoute] = useState<AppRoute>(() => parseHashToRoute(window.location.hash));
+  const [route, setRoute] = useState<AppRoute>(() => {
+    if (window.location.hash && window.location.hash !== '#') {
+      return parseHashToRoute(window.location.hash);
+    }
+    if (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/')) {
+      return parseHashToRoute('#' + window.location.pathname);
+    }
+    return { page: 'home' };
+  });
 
   const navigate = useCallback((next: AppRoute) => {
     setRoute(next);

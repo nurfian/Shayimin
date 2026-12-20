@@ -39,14 +39,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    setUser(firebaseUser);
-
-    // Check bootstrapped admin email or /admins/{uid}
+    // Check bootstrapped admin email or /admins/{uid} before flipping user state
     const isBootstrappedAdmin =
       firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
       firebaseUser.emailVerified === true;
-    const isDocAdmin = await checkAdminMembership(firebaseUser.uid);
-    setIsAdmin(isBootstrappedAdmin || isDocAdmin);
+    const resolvedAdmin = isBootstrappedAdmin
+      ? true
+      : await checkAdminMembership(firebaseUser.uid);
+
+    setUser(firebaseUser);
+    setIsAdmin(resolvedAdmin);
 
     try {
       const synced = await syncUserProfile(

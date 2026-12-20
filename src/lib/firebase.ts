@@ -345,7 +345,7 @@ export async function createCustomerOrder(params: {
   const cleanEmail = params.customerEmail.trim().slice(0, 160);
   const cleanWhatsapp = params.customerWhatsapp.trim().slice(0, 25);
   const cleanMethod = params.paymentMethod.trim().slice(0, 80);
-  const cleanNote = params.customerNote.trim().slice(0, 500);
+  const cleanNote = params.customerNote.trim().slice(0, 2000);
 
   const itemCount = params.items.reduce((sum, item) => sum + Math.max(1, Math.floor(item.quantity)), 0);
   const subtotal = params.items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);

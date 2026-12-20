@@ -45,9 +45,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [chats, setChats] = useState<ChatThread[]>([]);
   const [loadingChats, setLoadingChats] = useState(true);
   const [liveConnected, setLiveConnected] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [ordersError, setOrdersError] = useState('');
   const [externalSelectedOrder, setExternalSelectedOrder] = useState<Order | null>(null);
   const seenOrderIdsRef = useRef<Set<string> | null>(null);
   const seenChatIdsRef = useRef<Set<string> | null>(null);
+
+  const handleAdminGoogleLogin = async () => {
+    setLoginError('');
+    try {
+      const signedIn = await loginWithGoogle();
+      if (signedIn) {
+        showToast(`Berhasil masuk sebagai ${signedIn.email}.`, 'success');
+      }
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code: unknown }).code)
+          : '';
+      const rawMsg = error instanceof Error ? error.message : String(error);
+      if (code === 'auth/unauthorized-domain' || rawMsg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setLoginError(
+          `Domain publik "${host}" belum diizinkan di Firebase Authentication. Tambahkan domain ini di Firebase Console → Authentication → Settings → Authorized domains, lalu coba masuk lagi.`
+        );
+      } else if (code === 'auth/popup-blocked' || rawMsg.includes('popup-blocked')) {
+        setLoginError(
+          'Jendela login Google diblokir oleh browser. Izinkan pop-up untuk situs ini lalu klik tombol login lagi.'
+        );
+      } else if (code === 'auth/network-request-failed' || rawMsg.includes('network-request-failed')) {
+        setLoginError('Koneksi jaringan terputus saat menghubungi Google Sign-In. Periksa internet Anda lalu coba lagi.');
+      } else {
+        setLoginError(`Gagal masuk dengan Google: ${rawMsg}`);
+      }
+    }
+  };
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -64,6 +96,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
 
     setLoadingOrders(true);
+    setOrdersError('');
     const path = 'orders';
     const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(200));
 
@@ -73,6 +106,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const list = snap.docs.map((d) => ({ ...(d.data() as Order), id: d.id }));
         setOrders(list);
         setLiveConnected(true);
+        setOrdersError('');
         setLoadingOrders(false);
 
         if (seenOrderIdsRef.current === null) {
@@ -92,7 +126,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       (error) => {
         setLiveConnected(false);
         setLoadingOrders(false);
-        handleFirestoreError(error, OperationType.LIST, path);
+        const msg = error instanceof Error ? error.message : String(error);
+        setOrdersError(
+          msg.includes('permission')
+            ? 'Akses data pesanan ditolak oleh aturan Firestore. Pastikan akun admin sudah terverifikasi email dan rules terbaru telah dipublikasikan.'
+            : `Gagal memuat pesanan real-time: ${msg}`
+        );
+        try {
+          handleFirestoreError(error, OperationType.LIST, path);
+        } catch {
+          // Already logged inside handleFirestoreError and surfaced via ordersError banner
+        }
       }
     );
 
@@ -160,8 +204,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </p>
           </div>
 
+          {loginError && (
+            <div className="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B] leading-relaxed break-words">
+              {loginError}
+            </div>
+          )}
+
           <button
-            onClick={() => void loginWithGoogle()}
+            onClick={() => void handleAdminGoogleLogin()}
             disabled={authLoading}
             className="w-full py-3 rounded-lg bg-[#6D4AFF] text-white text-sm font-medium hover:bg-[#5835EC] disabled:opacity-60 transition-colors"
           >
@@ -201,13 +251,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               onClick={async () => {
                 await logout();
-                showToast('Silakan masuk dengan akun admin yang sesuai.', 'info');
+                await handleAdminGoogleLogin();
               }}
               className="w-full py-2.5 rounded-lg border border-[#E4DCF2] text-sm font-medium text-[#1F192E] hover:bg-[#F3EFFB]"
             >
               Ganti Akun
             </button>
           </div>
+          {loginError && (
+            <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B] leading-relaxed break-words text-left">
+              {loginError}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -382,6 +437,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </header>
 
         <main className="flex-1 p-5 sm:p-8 max-w-[1400px] w-full">
+          {ordersError && (
+            <div className="mb-5 p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B] leading-relaxed">
+              {ordersError}
+            </div>
+          )}
           {activeTab === 'overview' && (
             <AdminOverview
               orders={orders}

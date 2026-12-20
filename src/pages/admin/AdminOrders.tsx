@@ -374,9 +374,13 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
             </div>
 
             {selectedOrder.customerNote && (
-              <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EFEAF7] text-xs">
-                <span className="font-semibold text-[#1F192E]">Catatan pelanggan: </span>
-                <span className="text-[#5B526E]">{selectedOrder.customerNote}</span>
+              <div className="p-4 rounded-xl bg-[#F3EFFB] border border-[#D8CEEA] space-y-1.5">
+                <p className="text-xs font-semibold text-[#3A2298]">
+                  Detail Permintaan &amp; Spesifikasi Produk dari Pelanggan
+                </p>
+                <p className="text-xs text-[#1F192E] whitespace-pre-line leading-relaxed">
+                  {selectedOrder.customerNote}
+                </p>
               </div>
             )}
 

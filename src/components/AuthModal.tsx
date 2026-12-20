@@ -25,8 +25,23 @@ export const AuthModal: React.FC = () => {
         );
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Gagal masuk dengan Google.';
-      setErrorMsg(message);
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code: unknown }).code)
+          : '';
+      const rawMsg = error instanceof Error ? error.message : String(error);
+      if (code === 'auth/unauthorized-domain' || rawMsg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setErrorMsg(
+          `Domain "${host}" belum diizinkan di Firebase Authentication. Tambahkan domain ini di Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked' || rawMsg.includes('popup-blocked')) {
+        setErrorMsg('Pop-up login diblokir browser. Izinkan pop-up untuk situs ini lalu coba kembali.');
+      } else if (code === 'auth/network-request-failed' || rawMsg.includes('network-request-failed')) {
+        setErrorMsg('Koneksi jaringan terputus saat login Google. Silakan periksa internet Anda.');
+      } else {
+        setErrorMsg(rawMsg || 'Gagal masuk dengan Google.');
+      }
     }
   };
 

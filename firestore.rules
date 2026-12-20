@@ -150,7 +150,7 @@ service cloud.firestore {
         && isValidPaymentStatus(data.paymentStatus)
         && isValidOrderStatus(data.status)
         && data.paymentProofRef is string && data.paymentProofRef.size() <= 500
-        && data.customerNote is string && data.customerNote.size() <= 500
+        && data.customerNote is string && data.customerNote.size() <= 2000
         && data.adminNote is string && data.adminNote.size() <= 500
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;

@@ -110,7 +110,7 @@
           "enum": ["Menunggu Pembayaran", "Menunggu Verifikasi", "Diproses", "Selesai", "Dibatalkan"]
         },
         "paymentProofRef": { "type": "string", "maxLength": 500 },
-        "customerNote": { "type": "string", "maxLength": 500 },
+        "customerNote": { "type": "string", "maxLength": 2000 },
         "adminNote": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
