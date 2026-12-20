@@ -1,0 +1,288 @@
+@import "tailwindcss";
+
+@theme {
+  --font-retro: "Shrikhand", "Caprasimo", Georgia, serif;
+  --font-groovy: "Caprasimo", "Fredoka", Georgia, serif;
+  --font-chunky: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-script: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-plum: #392B58;
+  --color-plum-dark: #281D42;
+  --color-plum-soft: #594780;
+  --color-lilac-bg: #E6DEF7;
+  --color-lilac-grid: #C9BFEB;
+  --color-lilac-card: #F3EEFC;
+  --color-lilac-mid: #D8CDF2;
+  --color-blush: #F1D8EA;
+  --color-blush-deep: #E5B9D8;
+  --color-cream: #FBF7FE;
+  --color-iris: #6D4AFF;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #E6DEF7;
+    color: #392B58;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Retro Groovy & 3D Typography --- */
+.font-retro {
+  font-family: var(--font-retro);
+}
+
+.font-groovy {
+  font-family: var(--font-groovy);
+}
+
+.font-chunky {
+  font-family: var(--font-chunky);
+}
+
+.font-script {
+  font-family: var(--font-script);
+  font-style: italic;
+}
+
+.text-3d-light {
+  color: #F4EFFF;
+  -webkit-text-stroke: 2px #392B58;
+  text-shadow:
+    3px 3px 0px #392B58,
+    5px 5px 0px rgba(57, 43, 88, 0.25);
+  paint-order: stroke fill;
+}
+
+.text-3d-pink {
+  color: #F3D1E7;
+  -webkit-text-stroke: 1.5px #392B58;
+  text-shadow: 2.5px 2.5px 0px #392B58;
+  paint-order: stroke fill;
+}
+
+.text-3d-plum {
+  color: #392B58;
+  text-shadow: 3px 3px 0px #C9BFEB;
+}
+
+/* --- Graph Paper & Gingham Patterns --- */
+.bg-graph-lilac {
+  background-color: #C7BBE8;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.45) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1.5px, transparent 1.5px);
+  background-size: 38px 38px;
+}
+
+.bg-graph-soft {
+  background-color: #D7CDF0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-gingham-lilac {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(90deg, rgba(167, 146, 224, 0.48) 50%, transparent 50%),
+    linear-gradient(rgba(167, 146, 224, 0.48) 50%, transparent 50%);
+  background-size: 24px 24px;
+}
+
+.bg-watercolor-blush {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(243, 198, 227, 0.9), transparent 55%),
+    radial-gradient(circle at 80% 35%, rgba(199, 187, 232, 0.85), transparent 55%),
+    radial-gradient(circle at 45% 85%, rgba(252, 232, 213, 0.85), transparent 58%),
+    #EDE5FB;
+}
+
+/* --- Tactile 3D Pill Buttons & Cards --- */
+.btn-3d-primary {
+  background-color: #392B58;
+  color: #FBF7FE;
+  border: 2px solid #281D42;
+  box-shadow: 0 4px 0 #281D42;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease;
+}
+.btn-3d-primary:hover:not(:disabled) {
+  background-color: #483770;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #281D42;
+}
+.btn-3d-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #281D42;
+}
+
+.btn-3d-lilac {
+  background-color: #D9CFF4;
+  color: #392B58;
+  border: 2px solid #392B58;
+  box-shadow: 0 4px 0 #392B58;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease;
+}
+.btn-3d-lilac:hover:not(:disabled) {
+  background-color: #E8E0FB;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #392B58;
+}
+.btn-3d-lilac:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #392B58;
+}
+
+.btn-3d-blush {
+  background-color: #F5DFEE;
+  color: #392B58;
+  border: 2px solid #392B58;
+  box-shadow: 0 4px 0 #392B58;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1), background-color 160ms ease;
+}
+.btn-3d-blush:hover:not(:disabled) {
+  background-color: #FBEAF5;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #392B58;
+}
+.btn-3d-blush:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #392B58;
+}
+
+.card-3d {
+  border: 2px solid #392B58;
+  box-shadow: 5px 5px 0 #392B58;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.card-3d:hover {
+  transform: translate(-2px, -4px);
+  box-shadow: 8px 9px 0 #392B58;
+}
+
+.card-3d-soft {
+  border: 2px solid #392B58;
+  box-shadow: 0 5px 0 #392B58;
+}
+
+/* --- 3D Perspective Container --- */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* --- Animations --- */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes scaleUp {
+  from { opacity: 0; transform: translateY(10px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(-6deg); }
+  50% { transform: translateY(-10px) rotate(-4deg); }
+}
+
+@keyframes floatSlowAlt {
+  0%, 100% { transform: translateY(0px) rotate(7deg); }
+  50% { transform: translateY(-12px) rotate(9deg); }
+}
+
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes marqueeScroll {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-right {
+  animation: slideInRight 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scale-up {
+  animation: scaleUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-left {
+  animation: floatSlow 5.2s ease-in-out infinite;
+}
+
+.animate-float-right {
+  animation: floatSlowAlt 6s ease-in-out infinite;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4.2s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 18s linear infinite;
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-right,
+  .animate-scale-up,
+  .animate-float-left,
+  .animate-float-right,
+  .animate-float-gentle,
+  .animate-spin-slow,
+  .animate-marquee {
+    animation: none;
+  }
+  .btn-3d-primary,
+  .btn-3d-lilac,
+  .btn-3d-blush,
+  .card-3d {
+    transition: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

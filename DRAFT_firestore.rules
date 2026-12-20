@@ -1,0 +1,385 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'shayiminnurfian@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Template PPT',
+        'Template CV',
+        'Planner Mahasiswa',
+        'Catatan Digital',
+        'Template Laporan',
+        'Paket Bundling Mahasiswa'
+      ];
+    }
+
+    function isValidOrderStatus(st) {
+      return st in [
+        'Menunggu Pembayaran',
+        'Menunggu Verifikasi',
+        'Diproses',
+        'Selesai',
+        'Dibatalkan'
+      ];
+    }
+
+    function isValidPaymentStatus(st) {
+      return st in [
+        'Belum Dibayar',
+        'Menunggu Verifikasi',
+        'Terverifikasi',
+        'Ditolak'
+      ];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'whatsapp', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'whatsapp', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmail(data.email)
+        && data.whatsapp is string && data.whatsapp.size() <= 25
+        && data.role == 'customer'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'slug', 'category', 'price', 'shortDescription',
+          'description', 'benefits', 'fileFormat', 'howToUse',
+          'digitalFileUrl', 'imageUrl', 'isBestSeller', 'isNewest',
+          'isFeatured', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'slug', 'category', 'price', 'originalPrice',
+          'shortDescription', 'description', 'benefits', 'fileFormat',
+          'howToUse', 'digitalFileUrl', 'imageUrl', 'mockupVariant',
+          'isBestSeller', 'isNewest', 'isFeatured', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 180
+        && isValidCategory(data.category)
+        && data.price is number && data.price >= 0 && data.price <= 100000000
+        && (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice >= 0 && data.originalPrice <= 100000000))
+        && data.shortDescription is string && data.shortDescription.size() >= 2 && data.shortDescription.size() <= 280
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 4000
+        && data.benefits is list && data.benefits.size() <= 10 && (data.benefits.size() == 0 || (data.benefits[0] is string && data.benefits[0].size() <= 200))
+        && data.fileFormat is string && data.fileFormat.size() >= 1 && data.fileFormat.size() <= 160
+        && data.howToUse is string && data.howToUse.size() >= 2 && data.howToUse.size() <= 2000
+        && data.digitalFileUrl is string && data.digitalFileUrl.size() <= 1000
+        && data.imageUrl is string && data.imageUrl.size() <= 300000
+        && (!('mockupVariant' in data) || (data.mockupVariant is string && data.mockupVariant.size() <= 60))
+        && data.isBestSeller is bool
+        && data.isNewest is bool
+        && data.isFeatured is bool
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'userId', 'customerName', 'customerEmail',
+          'customerWhatsapp', 'itemsSummary', 'itemCount', 'subtotal',
+          'totalAmount', 'paymentMethod', 'paymentStatus', 'status',
+          'paymentProofRef', 'customerNote', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'userId', 'customerName', 'customerEmail',
+          'customerWhatsapp', 'itemsSummary', 'itemCount', 'subtotal',
+          'totalAmount', 'paymentMethod', 'paymentStatus', 'status',
+          'paymentProofRef', 'customerNote', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 5 && data.orderNumber.size() <= 40 && data.orderNumber.matches('^[A-Z0-9\\-]+$')
+        && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && isValidEmail(data.customerEmail)
+        && data.customerWhatsapp is string && data.customerWhatsapp.size() >= 8 && data.customerWhatsapp.size() <= 25
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 600
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 100
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000000
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 500000000
+        && data.paymentMethod is string && data.paymentMethod.size() >= 2 && data.paymentMethod.size() <= 80
+        && isValidPaymentStatus(data.paymentStatus)
+        && isValidOrderStatus(data.status)
+        && data.paymentProofRef is string && data.paymentProofRef.size() <= 500
+        && data.customerNote is string && data.customerNote.size() <= 500
+        && data.adminNote is string && data.adminNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(data) {
+      return data.keys().hasAll([
+          'orderId', 'userId', 'productId', 'productName', 'category',
+          'unitPrice', 'quantity', 'lineTotal', 'fileFormat',
+          'digitalFileUrl', 'imageUrl', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'userId', 'productId', 'productName', 'category',
+          'unitPrice', 'quantity', 'lineTotal', 'fileFormat',
+          'digitalFileUrl', 'imageUrl', 'createdAt'
+        ])
+        && isValidId(data.orderId)
+        && isValidId(data.userId)
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 160
+        && data.category is string && data.category.size() <= 80
+        && data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 100000000
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 50
+        && data.lineTotal is number && data.lineTotal >= 0 && data.lineTotal <= 500000000
+        && data.fileFormat is string && data.fileFormat.size() <= 160
+        && data.digitalFileUrl is string && data.digitalFileUrl.size() <= 1000
+        && data.imageUrl is string && data.imageUrl.size() <= 300000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'orderId', 'orderNumber', 'userId', 'customerName',
+          'amount', 'method', 'status', 'proofRef',
+          'verifiedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'orderNumber', 'userId', 'customerName',
+          'amount', 'method', 'status', 'proofRef',
+          'verifiedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orderId)
+        && data.orderNumber is string && data.orderNumber.size() >= 5 && data.orderNumber.size() <= 40 && data.orderNumber.matches('^[A-Z0-9\\-]+$')
+        && isValidId(data.userId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.amount is number && data.amount >= 0 && data.amount <= 500000000
+        && data.method is string && data.method.size() >= 2 && data.method.size() <= 80
+        && isValidPaymentStatus(data.status)
+        && data.proofRef is string && data.proofRef.size() <= 500
+        && data.verifiedBy is string && data.verifiedBy.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'bannerTitle', 'bannerSubtitle', 'promoNotice', 'promoEnabled',
+          'storeName', 'storeTagline', 'storeSlogan', 'aboutTitle',
+          'aboutBody', 'contactEmail', 'contactWhatsapp',
+          'instagramHandle', 'tiktokHandle', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bannerTitle', 'bannerSubtitle', 'promoNotice', 'promoEnabled',
+          'storeName', 'storeTagline', 'storeSlogan', 'aboutTitle',
+          'aboutBody', 'contactEmail', 'contactWhatsapp',
+          'instagramHandle', 'tiktokHandle', 'updatedAt'
+        ])
+        && data.bannerTitle is string && data.bannerTitle.size() >= 2 && data.bannerTitle.size() <= 160
+        && data.bannerSubtitle is string && data.bannerSubtitle.size() >= 2 && data.bannerSubtitle.size() <= 360
+        && data.promoNotice is string && data.promoNotice.size() <= 200
+        && data.promoEnabled is bool
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 80
+        && data.storeTagline is string && data.storeTagline.size() <= 160
+        && data.storeSlogan is string && data.storeSlogan.size() <= 200
+        && data.aboutTitle is string && data.aboutTitle.size() <= 160
+        && data.aboutBody is string && data.aboutBody.size() <= 2500
+        && data.contactEmail is string && data.contactEmail.size() <= 160
+        && data.contactWhatsapp is string && data.contactWhatsapp.size() <= 25
+        && data.instagramHandle is string && data.instagramHandle.size() <= 80
+        && data.tiktokHandle is string && data.tiktokHandle.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if false;
+    }
+
+    // 2. Admins (read-only registry; client writes forbidden)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // 3. Products (public storefront catalog; admin writes only)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 4. Orders (owner-scoped or admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Menunggu Pembayaran'
+        && incoming().paymentStatus == 'Belum Dibayar'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Admin full order & payment status management
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'adminNote', 'updatedAt'])) ||
+          // Customer Action 1: Submit simulated payment proof (only when awaiting payment or rejected)
+          (
+            existing().userId == request.auth.uid
+            && existing().status == 'Menunggu Pembayaran'
+            && incoming().status == 'Menunggu Verifikasi'
+            && incoming().paymentStatus == 'Menunggu Verifikasi'
+            && incoming().paymentProofRef.size() >= 3
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'paymentProofRef', 'updatedAt'])
+          ) ||
+          // Customer Action 2: Cancel own order before processing
+          (
+            existing().userId == request.auth.uid
+            && existing().status == 'Menunggu Pembayaran'
+            && incoming().status == 'Dibatalkan'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+
+      // Master Gate subcollection: Order line items
+      match /items/{itemId} {
+        allow get: if isValidId(orderId) && isValidId(itemId) && isSignedIn() && (
+          get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid || isAdmin()
+        );
+        allow list: if isSignedIn() && (
+          existing().userId == request.auth.uid || isAdmin()
+        );
+        allow create: if isVerified() && isValidId(orderId) && isValidId(itemId)
+          && isValidOrderItem(incoming())
+          && incoming().orderId == orderId
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    // 5. Payments (owner-scoped or admin)
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Belum Dibayar'
+        && incoming().verifiedBy == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.userId == request.auth.uid;
+      allow update: if isVerified() && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().orderId == existing().orderId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().userId == existing().userId
+        && incoming().amount == existing().amount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Admin verify or reject payment
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'verifiedBy', 'updatedAt'])) ||
+          // Customer submit simulated payment reference
+          (
+            existing().userId == request.auth.uid
+            && (existing().status == 'Belum Dibayar' || existing().status == 'Ditolak')
+            && incoming().status == 'Menunggu Verifikasi'
+            && incoming().proofRef.size() >= 3
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'proofRef', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    // 6. Site Content (public read, admin write)
+    match /siteContent/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isAdmin() && isValidId(docId)
+        && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

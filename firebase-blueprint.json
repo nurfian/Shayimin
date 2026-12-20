@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private customer profile information isolated from public access.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "whatsapp": { "type": "string", "maxLength": 25 },
+        "role": { "type": "string", "enum": ["customer"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "whatsapp", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted administrator membership registry (read-only from clients).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "Product": {
+      "title": "Digital Product",
+      "description": "StudyKit digital product listed in the public storefront catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Template PPT",
+            "Template CV",
+            "Planner Mahasiswa",
+            "Catatan Digital",
+            "Template Laporan",
+            "Paket Bundling Mahasiswa",
+            "Layanan Custom"
+          ]
+        },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "shortDescription": { "type": "string", "minLength": 2, "maxLength": 280 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 4000 },
+        "benefits": { "type": "array" },
+        "fileFormat": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "howToUse": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "digitalFileUrl": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 300000 },
+        "mockupVariant": { "type": "string", "maxLength": 60 },
+        "isCustomOrder": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isNewest": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "slug",
+        "category",
+        "price",
+        "shortDescription",
+        "description",
+        "benefits",
+        "fileFormat",
+        "howToUse",
+        "digitalFileUrl",
+        "imageUrl",
+        "isBestSeller",
+        "isNewest",
+        "isFeatured",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Customer Order",
+      "description": "Purchase order connecting customer storefront and admin management.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 5, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "customerWhatsapp": { "type": "string", "minLength": 8, "maxLength": 25 },
+        "itemsSummary": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "itemCount": { "type": "integer" },
+        "subtotal": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Belum Dibayar", "Menunggu Verifikasi", "Terverifikasi", "Ditolak"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu Pembayaran", "Menunggu Verifikasi", "Diproses", "Selesai", "Dibatalkan"]
+        },
+        "paymentProofRef": { "type": "string", "maxLength": 500 },
+        "customerNote": { "type": "string", "maxLength": 500 },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "customerName",
+        "customerEmail",
+        "customerWhatsapp",
+        "itemsSummary",
+        "itemCount",
+        "subtotal",
+        "totalAmount",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "paymentProofRef",
+        "customerNote",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderItem": {
+      "title": "Order Line Item",
+      "description": "Individual digital product purchased within an order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "unitPrice": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "lineTotal": { "type": "number" },
+        "fileFormat": { "type": "string", "maxLength": 160 },
+        "digitalFileUrl": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 300000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "userId",
+        "productId",
+        "productName",
+        "category",
+        "unitPrice",
+        "quantity",
+        "lineTotal",
+        "fileFormat",
+        "digitalFileUrl",
+        "imageUrl",
+        "createdAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "Payment Record",
+      "description": "Simulated payment verification record associated with an order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "maxLength": 80 },
+        "status": {
+          "type": "string",
+          "enum": ["Belum Dibayar", "Menunggu Verifikasi", "Terverifikasi", "Ditolak"]
+        },
+        "proofRef": { "type": "string", "maxLength": 500 },
+        "verifiedBy": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "orderNumber",
+        "userId",
+        "customerName",
+        "amount",
+        "method",
+        "status",
+        "proofRef",
+        "verifiedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteContent": {
+      "title": "Site Content",
+      "description": "Public storefront banner, brand story, and contact information managed by admins.",
+      "type": "object",
+      "properties": {
+        "bannerTitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "bannerSubtitle": { "type": "string", "minLength": 2, "maxLength": 360 },
+        "promoNotice": { "type": "string", "maxLength": 200 },
+        "promoEnabled": { "type": "boolean" },
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "storeTagline": { "type": "string", "maxLength": 160 },
+        "storeSlogan": { "type": "string", "maxLength": 200 },
+        "aboutTitle": { "type": "string", "maxLength": 160 },
+        "aboutBody": { "type": "string", "maxLength": 2500 },
+        "contactEmail": { "type": "string", "maxLength": 160 },
+        "contactWhatsapp": { "type": "string", "maxLength": 25 },
+        "instagramHandle": { "type": "string", "maxLength": 80 },
+        "tiktokHandle": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bannerTitle",
+        "bannerSubtitle",
+        "promoNotice",
+        "promoEnabled",
+        "storeName",
+        "storeTagline",
+        "storeSlogan",
+        "aboutTitle",
+        "aboutBody",
+        "contactEmail",
+        "contactWhatsapp",
+        "instagramHandle",
+        "tiktokHandle",
+        "updatedAt"
+      ]
+    },
+    "Feedback": {
+      "title": "Customer Feedback",
+      "description": "Public customer review submitted by authenticated students (no PII email/phone stored).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "maxLength": 100 },
+        "rating": { "type": "integer" },
+        "message": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "role", "rating", "message", "createdAt"]
+    },
+    "ChatThread": {
+      "title": "Custom Order Chat Thread",
+      "description": "Private conversation thread between a customer and admin for custom product orders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "lastMessage": { "type": "string", "maxLength": 1000 },
+        "lastSender": { "type": "string", "enum": ["customer", "admin"] },
+        "unreadByAdmin": { "type": "boolean" },
+        "unreadByCustomer": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "customerName", "customerEmail", "productId", "productName",
+        "lastMessage", "lastSender", "unreadByAdmin", "unreadByCustomer", "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "Custom Order Chat Message",
+      "description": "Single message inside a custom order chat thread.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderRole": { "type": "string", "enum": ["customer", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "senderId", "senderName", "senderRole", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profiles (PII restricted to owner or admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role registry (client writes prohibited)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public digital product catalog (admin writes only)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders (scoped to owner or admin)."
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Line items belonging to an order (Master Gate parent check)."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Simulated payment verification entries (scoped to owner or admin)."
+    },
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Storefront CMS settings managed by admins."
+    },
+    "/feedbacks/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Public customer feedback and ratings submitted by verified users."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Private customer-to-admin custom order chat threads."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a custom order chat thread."
+    }
+  }
+}

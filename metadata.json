@@ -1,0 +1,6 @@
+{
+  "name": "StudyKit — Digital Product Store",
+  "description": "Toko produk digital untuk mahasiswa dan pelajar: template PPT, template CV, planner mahasiswa, catatan digital, template laporan, dan paket bundling dengan dashboard admin terintegrasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
